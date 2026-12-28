@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 110">
+<defs><g id="dog" stroke="#36231b" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">
+<path d="M32 65Q9 60 9 40Q17 56 38 57" fill="currentColor"/>
+<path fill="currentColor" d="M23 70Q22 54 41 54H105L112 32Q119 16 139 24L146 34L166 35Q170 49 155 51L141 52L137 73L132 91Q142 99 126 98H121L119 83L114 98H103L106 82H55L50 98H38L39 82L33 98H20Q19 93 25 91Z"/>
+<path d="M109 47L139 57L137 64L106 54Z" fill="#ffd252"/>
+<path fill="#573225" d="M122 27C105 19 93 56 107 59Q125 65 122 27Z"/>
+<circle cx="138" cy="33" r="2.6" fill="#201613"/><ellipse cx="165" cy="36" rx="4" ry="3"/>
+<path d="M152 47Q146 47 145 43" fill="none"/></g></defs>
+<use href="#dog" color="#c87538"/><use href="#dog" transform="translate(360) scale(-1 1)" color="#986044"/>
+<path fill="#ffca33" stroke="#bd7a13" d="M180 28C150 9 173 -3 180 9C189 -3 208 10 180 28Z"/>
+</svg>

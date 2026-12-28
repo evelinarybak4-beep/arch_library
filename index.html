@@ -1,0 +1,27 @@
+<!doctype html><html lang="uk"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>А + Е • Пісенник</title><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="192.png">
+<style>
+*{box-sizing:border-box}
+body{--bg:#f5ecdd;--paper:#fffaf1;--ink:#392a22;--muted:#786355;--gold:#ffd252;--chord:#945308;--line:#89643732;margin:auto;background:var(--bg);color:var(--ink);font:16px system-ui;max-width:700px;padding: max(16px,env(safe-area-inset-top)) 17px 45px}
+body.dark{--bg:#252526;--paper:#353537;--ink:#fff4e0;--muted:#cebeaa;--chord:#ffd252;--line:#fff2}
+header,.row,nav{display:flex;align-items:center;gap:8px}header{justify-content:space-between}strong{font: bold 25px Georgia}em{color:#e9a915;font-style:normal}
+button,a,input,textarea{font:inherit;color:inherit;background:var(--paper);border:1px solid var(--line);border-radius:15px;padding:12px;min-width:0}
+button,a{cursor:pointer;font-size:14px;font-weight:650;text-decoration:none;min-height:44px}button:active{transform:scale(.97)}
+.primary,.active{background:var(--gold);color:#382514;border-color:transparent}
+h1,h2{font-family:Georgia,serif;letter-spacing:-.6px;margin:15px 0 10px;overflow-wrap:anywhere}
+h1{font-size:32px}h2{font-size:23px}
+.hero{padding:10px 0 16px;text-align:center}.hero img{width:100%;max-width:340px;display:block;margin:auto}
+nav{margin:18px 0;flex-wrap:wrap}nav button{flex:auto}
+.grow{flex:1;min-width:0;text-align:left;overflow-wrap:anywhere}
+small,p,summary{color:var(--muted);font-size:14px}small{display:block;font-weight:400;margin-top:4px}
+article{padding:12px 0;border-bottom:1px solid var(--line)}article button{border:0;background:transparent;padding:6px}article .star{font-size:25px;color:var(--chord)}
+input:not([type=range]),textarea,a{display:block;width:100%;margin:7px 0}textarea{font:15px/1.5 monospace;white-space:pre;min-height:210px}
+details{padding:14px 0}summary{cursor:pointer}label{display:block;margin-top:12px;font-size:14px}
+#sheet{padding:20px 0 45vh;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
+#sheet div{min-height:1em;margin-bottom:.5em}b{color:var(--chord);display:block;font:700 .92em monospace}
+#sheet span{display:inline-block;vertical-align:bottom;max-width:100%}
+.controls{position:sticky;top:0;background:var(--bg);padding:6px 0;border-bottom:1px solid var(--line);z-index:1}
+.controls .row{margin:6px 0;flex-wrap:wrap}input[type=range]{accent-color:#edae18;flex:1;width:80px}audio{width:100%}
+</style>
+<header><strong>А + Е <em>♥</em></strong><div><button id="theme" aria-label="Змінити тему">☾</button> <button class="primary" id="add">＋ Додати</button></div></header>
+<main></main><script src="app.js"></script></html>
