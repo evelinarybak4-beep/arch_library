@@ -6,6 +6,36 @@ function write(k,v){
  catch{alert('Не вдалося зберегти. Перевір вільне місце.');return false}
 }
 let songs=read('ae.songs',[]), sites=read('ae.sites',['ultimate-guitar.com','chordify.net','pisni.org.ua'])
+const direct={
+ 'ultimate-guitar.com':'https://www.ultimate-guitar.com/search.php?search_type=title&value={q}',
+ 'chordify.net':'https://chordify.net/',
+ 'pisni.org.ua':'https://www.pisni.org.ua/searchform.php?obj=1',
+ 'diez.net.ua':'https://diez.net.ua/songs'
+}
+let templates=read('ae.templates',{})
+function validURL(value){
+ try{const u=new URL(value);return u.protocol==='https:'&&!u.username&&!u.password?u.href:''}catch{return ''}
+}
+function searchURL(host,query){
+ const pattern=templates[host]||direct[host]||'https://'+host+'/'
+ return validURL(pattern.replaceAll('{q}',encodeURIComponent(query)))
+}
+function sourceNote(host){
+ return (templates[host]||direct[host]||'').includes('{q}')?'Пошук за назвою':'Власний пошук сайту · встав назву'
+}
+async function copyQuery(){
+ try{await navigator.clipboard.writeText(q.trim());alert('Назву скопійовано')}catch{prompt('Скопіюй назву',q.trim())}
+}
+async function clipboardInto(){
+ const field=$('#body')
+ try{
+ const value=await navigator.clipboard.readText()
+ if(!value.trim())return alert('Буфер порожній')
+ if(validURL(value.trim())){ $('#source').value=value.trim();return }
+ if(field.value.trim()&&!confirm('Замінити поточний текст?'))return
+ field.value=value
+ }catch{field.focus();alert('Доступ до буфера недоступний. Встав скопійований матеріал у поле.')}
+}
 let q=new URLSearchParams(location.search).get('q')||'', fav=false, timer, audioURL
 const save=()=>write('ae.songs',songs)
 function theme(d){document.body.classList.toggle('dark',d);$('#theme').textContent=d?'☀':'☾'}
@@ -19,7 +49,7 @@ function clear(){
 }
 function home(){
  clear()
- main.innerHTML='<div class="hero"><img src="dogs.svg" alt="Дві такси й жовте сердечко"><h1>Що зіграємо?</h1></div><input id="query" type="search" placeholder="Пісня або виконавець" aria-label="Пошук"><section></section><nav><button id="all">Пісенник</button><button id="likes">♥ Улюблені</button></nav><div id="list"></div><details><summary>Мої сайти та резервна копія</summary><form id="site"><input required placeholder="Адреса сайту"><button>Додати сайт</button></form><div id="domains"></div><hr><button id="export">Зберегти копію JSON</button><label>Додати версії з копії<input id="restore" type="file" accept=".json"></label></details>'
+ main.innerHTML='<div class="hero"><img src="dogs.svg" alt="Дві такси й жовте сердечко"><h1>Що зіграємо?</h1></div><input id="query" type="search" placeholder="Пісня або виконавець" aria-label="Пошук"><section></section><nav><button id="all">Пісенник</button><button id="likes">♥ Улюблені</button></nav><div id="list"></div><details><summary>Мої сайти та резервна копія</summary><form id="site"><input required placeholder="Домен або URL пошуку з {q}"><button>Додати сайт</button></form><div id="domains"></div><hr><button id="export">Зберегти копію JSON</button><label>Додати версії з копії<input id="restore" type="file" accept=".json"></label></details>'
  $('#query').value=q
  $('#query').oninput=e=>{q=e.target.value;list()}
  $('#all').onclick=()=>{fav=false;list()}
@@ -27,8 +57,9 @@ function home(){
  $('#site').onsubmit=e=>{
  e.preventDefault()
  try{
- let host=new URL('https://'+$('#site input').value.trim().replace(/^https?:\/\//i,'')).hostname
+ let raw=$('#site input').value.trim(); const address='https://'+raw.replace(/^https?:\/\//i,''); let host=new URL(address).hostname.replace(/^www\./,'')
  if(!host.includes('.')||!/^[-a-z0-9.]+$/.test(host))throw Error()
+ if(raw.includes('{q}')){if(!validURL(address.replaceAll('{q}','test')))throw Error();templates[host]=address;write('ae.templates',templates)}
  sites=[...new Set([...sites,host])];write('ae.sites',sites);e.target.reset();list()
  }catch{alert('Вкажи домен сайту')}
  }
@@ -40,7 +71,7 @@ function home(){
  const data=JSON.parse(await e.target.files[0].text())
  if(!Array.isArray(data)||!data.every(x=>typeof x?.title==='string'&&typeof x.body==='string'))throw Error()
  const old=songs
- songs=data.map(x=>({title:x.title,body:x.body,artist:String(x.artist||''),version:String(x.version||''),fav:!!x.fav,shift:Math.trunc(+x.shift||0)%13,size:Math.min(36,Math.max(12,+x.size||19)),speed:Math.min(200,Math.max(10,+x.speed||60))})).concat(old)
+ songs=data.map(x=>({title:x.title,body:x.body,artist:String(x.artist||''),version:String(x.version||''),source:validURL(x.source||''),fav:!!x.fav,shift:Math.trunc(+x.shift||0)%13,size:Math.min(36,Math.max(12,+x.size||19)),speed:Math.min(200,Math.max(10,+x.speed||60))})).concat(old)
  if(!save())songs=old
  q='';fav=false;home()
  }catch{alert('Перевір формат копії')}
@@ -49,12 +80,12 @@ function home(){
 }
 function list(){
  const search=q.trim().toLowerCase()
- $('section').innerHTML=search?'<h2>Пошук на сайтах</h2>'+sites.map(s=>'<a target="_blank" rel="noreferrer" href="https://www.google.com/search?q='+encodeURIComponent('site:'+s+' '+search+' акорди chords')+'">'+esc(s)+' ↗</a>').join('')+'<button id="import">＋ Вставити свою версію</button>':''
- if(search)$('#import').onclick=()=>edit()
+ $('section').innerHTML=search?'<h2>Знайти акорди</h2>'+sites.map(site=>'<a target="_blank" rel="noopener noreferrer" href="'+esc(searchURL(site,q.trim()))+'">'+esc(site)+' ↗<small>'+esc(sourceNote(site))+'</small></a>').join('')+'<div class="row" style="flex-wrap:wrap"><button id="copyquery">Скопіювати назву</button><button class="primary" id="import">＋ Імпорт / посилання</button></div>':''
+ if(search){$('#import').onclick=()=>edit();$('#copyquery').onclick=copyQuery}
  $('#domains').innerHTML=sites.map(s=>'<article class="row"><span class="grow">'+esc(s)+'</span><button>Прибрати</button></article>').join('')
- document.querySelectorAll('#domains button').forEach((b,i)=>b.onclick=()=>{sites.splice(i,1);write('ae.sites',sites);list()})
+ document.querySelectorAll('#domains button').forEach((b,i)=>b.onclick=()=>{delete templates[sites[i]];write('ae.templates',templates);sites.splice(i,1);write('ae.sites',sites);list()})
  $('#all').classList.toggle('active',!fav);$('#likes').classList.toggle('active',fav)
- const items=songs.filter(x=>(!fav||x.fav)&&[x.title,x.artist,x.version].join(' ').toLowerCase().includes(search))
+ const items=songs.filter(x=>(!fav||x.fav)&&search.split(/\s+/).every(term=>[x.title,x.artist,x.version].join(' ').toLowerCase().includes(term)))
  $('#list').innerHTML=items.map(x=>'<article class="row"><button class="grow">'+esc(x.title)+'<small>'+esc([x.artist,x.version].filter(Boolean).join(' · '))+'</small></button><button class="star" aria-label="Улюблене">'+(x.fav?'♥':'♡')+'</button></article>').join('')||'<p>'+(search?'У пісеннику збігів немає.':fav?'Натисни ♡ біля пісні, щоб додати її сюди.':'Додай першу пісню з файлу або встав текст з акордами.')+'</p>'
  document.querySelectorAll('#list article').forEach((a,i)=>{
  const x=items[i];a.firstChild.onclick=()=>play(x);a.lastChild.onclick=()=>{x.fav=!x.fav;save();list()}
@@ -62,9 +93,10 @@ function list(){
 }
 function edit(x){
  clear()
- main.innerHTML='<button id="back">← Назад</button><h2>'+(x?'Редагувати':'Нова версія')+'</h2><form><input id="title" required placeholder="Назва"><input id="artist" placeholder="Виконавець"><input id="version" placeholder="Версія або джерело"><label>Власний TXT, ChordPro або LRC<input type="file" id="file" accept=".txt,.cho,.chordpro,.pro,.lrc"></label><textarea id="body" required placeholder="Встав слова з акордами над рядками або в квадратних дужках"></textarea><p>Для синхронізації додай час на початку рядка, наприклад [00:12.50].</p><button class="primary">Зберегти й відкрити</button> '+(x?'<button type="button" id="copy">Як нову версію</button><p><button type="button" id="delete">Видалити</button></p>':'')+'</form>'
+ main.innerHTML='<button id="back">← Назад</button><h2>'+(x?'Редагувати':'Нова версія')+'</h2><form><input id="title" required placeholder="Назва"><input id="artist" placeholder="Виконавець"><input id="version" placeholder="Версія або джерело"><input id="source" type="url" placeholder="https://… посилання на версію"><button type="button" id="paste">Вставити з буфера</button><label>Власний TXT, ChordPro або LRC<input type="file" id="file" accept=".txt,.cho,.chordpro,.pro,.lrc"></label><textarea id="body" placeholder="Встав слова з акордами над рядками або в квадратних дужках"></textarea><p>Додай текст, який маєш право зберігати, або тільки посилання на версію. Для синхронізації додай час на початку рядка, наприклад [00:12.50].</p><button class="primary">Зберегти й відкрити</button> '+(x?'<button type="button" id="copy">Як нову версію</button><p><button type="button" id="delete">Видалити</button></p>':'')+'</form>'
  $('#back').onclick=()=>x?play(x):home()
- for(const k of ['title','artist','version','body'])$('#'+k).value=x?.[k]??(k==='title'?q:'')
+ for(const k of ['title','artist','version','source','body'])$('#'+k).value=x?.[k]??(k==='title'?q:'')
+ $('#paste').onclick=clipboardInto
  $('#file').onchange=async e=>{
  const f=e.target.files[0];if(!f)return
  if(f.size>500000)return alert('Файл завеликий')
@@ -73,8 +105,10 @@ function edit(x){
  }
  function submit(copy){
  const y={size:19,shift:0,speed:60,fav:false,...x}
- for(const k of ['title','artist','version','body'])y[k]=$( '#'+k).value.trimEnd()
- if(!y.title.trim()||!y.body.trim())return alert('Заповни назву та вміст')
+ for(const k of ['title','artist','version','source','body'])y[k]=$( '#'+k).value.trimEnd()
+ if(y.source&&!validURL(y.source))return alert('Вкажи коректне HTTPS-посилання')
+ y.source=validURL(y.source)
+ if(!y.title.trim()||(!y.body.trim()&&!y.source))return alert('Додай назву та текст або посилання')
  const old=songs;songs=x&&!copy?songs.map(t=>t===x?y:t):[y,...songs]
  if(!save()){songs=old;return}
  q='';fav=false;play(y)
@@ -125,7 +159,14 @@ function render(x){
 }
 function play(x){
  clear()
+ if(!x.body.trim()){
+ main.innerHTML='<nav><button id="back">← Пісенник</button><button id="edit">Додати текст / редагувати</button><button id="heart">'+(x.fav?'♥':'♡')+'</button></nav><h1>'+esc(x.title)+'</h1><small>'+esc(x.artist||'')+'</small><p>Збережене посилання. Для гри офлайн додай власний текст з акордами.</p>'
+ if(validURL(x.source))main.insertAdjacentHTML('beforeend','<a target="_blank" rel="noopener noreferrer" href="'+esc(validURL(x.source))+'">Відкрити версію ↗</a>')
+ $('#back').onclick=home;$('#edit').onclick=()=>edit(x);$('#heart').onclick=()=>{x.fav=!x.fav;save();play(x)}
+ return
+ }
  main.innerHTML='<nav><button id="back">← Пісенник</button><button id="edit">Редагувати</button><button id="heart"></button></nav><h1>'+esc(x.title)+'</h1><small>'+esc([x.artist,x.version].filter(Boolean).join(' · '))+'</small><details><summary>Грати під власний аудіофайл</summary><input id="track" type="file" accept="audio/*"><audio controls></audio><p id="status"></p><label>Темп аудіо <select id="rate">'+[0.5,0.75,1,1.25,1.5,2].map(r=>'<option '+(r===1?'selected':'')+'>'+r+'</option>').join('')+'</select> ×</label></details><div class="controls"><div class="row"><button id="down">−</button><span id="key" class="grow"></span><button id="up">＋</button><button id="smaller">А−</button><button id="larger">А＋</button></div><div class="row"><button class="primary" id="go">▶ Скрол</button><input aria-label="Швидкість прокручування" type="range" min="10" max="200" id="speed"><small id="pct"></small><button id="top">↑</button></div></div><div id="sheet"></div>'
+ if(validURL(x.source))$('#sheet').insertAdjacentHTML('beforebegin','<a target="_blank" rel="noopener noreferrer" href="'+esc(validURL(x.source))+'">Джерело ↗</a>')
  const audio=$('audio')
  let marks,running=false
  $('#back').onclick=home;$('#edit').onclick=()=>edit(x)
@@ -175,4 +216,4 @@ function play(x){
  }
 }
 home()
-if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(console.warn)
+if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(console.warn)
